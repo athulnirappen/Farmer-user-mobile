@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import type { AuthStart, Session } from './types';
+import type { Session } from './types';
 
 // 10.0.2.2 is this PC as seen from the Android emulator. A real phone needs the PC's Wi-Fi IP,
 // set through EXPO_PUBLIC_API_ORIGIN in .env.local.
@@ -98,22 +98,17 @@ const refreshSession = (): Promise<Session> => {
   return refreshInFlight;
 };
 
-export const startAuth = async (phone: string) =>
-  parse<AuthStart>(await send('/auth/user/start', { method: 'POST', body: { phone } }));
+export const signIn = async (email: string, password: string) =>
+  storeSession(
+    await parse<Session>(await send('/auth/user/login', { method: 'POST', body: { email, password } }))
+  );
 
-export const requestRegistrationOtp = async (input: {
-  phone: string;
+export const register = async (input: {
   name: string;
   email: string;
-}) => parse(await send('/auth/user/register/request-otp', { method: 'POST', body: input }));
-
-export const verifyOtp = async (flow: 'login' | 'register', phone: string, code: string) => {
-  const response = await send(`/auth/user/${flow}/verify-otp`, {
-    method: 'POST',
-    body: { phone, code },
-  });
-  return storeSession(await parse<Session>(response));
-};
+  phone: string;
+  password: string;
+}) => storeSession(await parse<Session>(await send('/auth/user/register', { method: 'POST', body: input })));
 
 export const signOut = async () => {
   // A refresh still running would otherwise store a new token after this clears it

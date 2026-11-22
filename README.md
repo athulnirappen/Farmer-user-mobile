@@ -16,15 +16,13 @@ The emulator reaches the API at `10.0.2.2:3000` with no configuration. Expo Go m
 
 ## Signing in locally
 
-No SMS is sent. The 6-digit code appears in the `back-end` log as `Development OTP generated`. Seeded phone numbers:
+Sign in with email and password, or tap **Create account**. Phone OTP sign-in is turned off until there is an SMS provider. After `npm run db:seed` in `back-end`, these accounts exist, all with the password `password123`:
 
-| Number (type this) | Who |
+| Email | Who |
 | --- | --- |
-| 9800000001 | Approved farmer |
-| 9800000002 | Pending farmer |
-| 9800000003 | Buyer |
-
-Any other number goes through registration. A code can be requested once a minute and five times an hour.
+| farmer@farmer.local | Approved farmer |
+| pending@farmer.local | Pending farmer |
+| buyer@farmer.local | Buyer |
 
 ## Testing "Near me" on the emulator
 

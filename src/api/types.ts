@@ -78,11 +78,6 @@ export type Profile = {
   } | null;
 };
 
-export type AuthStart = {
-  nextStep: 'REGISTER' | 'VERIFY_LOGIN';
-  message: string;
-};
-
 export type CartIssue = 'UNAVAILABLE' | 'INSUFFICIENT_STOCK' | 'PRICE_CHANGED';
 
 export type CartItem = {
