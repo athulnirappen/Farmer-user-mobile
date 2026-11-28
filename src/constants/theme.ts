@@ -59,6 +59,20 @@ export const Fonts = {
   bold: 'DMSans_700Bold',
 } as const;
 
+// Screens write the sizes they were designed at; this trims them for real phones.
+// Big headings lose the most, body text a little, and small labels stay readable.
+const fontFactor = (size: number) => {
+  if (size >= 24) return 0.8;
+  if (size >= 18) return 0.88;
+  if (size >= 14) return 0.93;
+  return 1;
+};
+
+export const scaleFont = (size: number) => Math.round(size * fontFactor(size));
+
+// How far the phone's "larger text" setting may enlarge the app's text
+export const MAX_FONT_SCALE = 1.3;
+
 export const Spacing = {
   one: 4,
   two: 8,

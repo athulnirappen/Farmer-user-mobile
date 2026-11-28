@@ -8,13 +8,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 
 import { register, signIn } from '@/api/client';
 import { useSession } from '@/auth/session';
-import { Text } from '@/components/text';
+import { Text, TextInput } from '@/components/text';
 import { Button, Card, Eyebrow, Field, IconBadge } from '@/components/ui';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';

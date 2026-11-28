@@ -2,14 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAddresses } from '@/api/addresses';
 import { useCategories } from '@/api/categories';
 import { useSession } from '@/auth/session';
 import { LocationNotice, noticeSpacing } from '@/components/location-notice';
 import { ProductList } from '@/components/product-list';
-import { Text } from '@/components/text';
+import { Text, TextInput } from '@/components/text';
 import { Chip, Eyebrow, type IconName } from '@/components/ui';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useDebounced } from '@/hooks/use-debounced';

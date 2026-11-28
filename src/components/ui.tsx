@@ -6,13 +6,12 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  TextInput,
   type TextInputProps,
   View,
   type ViewStyle,
 } from 'react-native';
 
-import { Text } from '@/components/text';
+import { Text, TextInput } from '@/components/text';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/utils/format';

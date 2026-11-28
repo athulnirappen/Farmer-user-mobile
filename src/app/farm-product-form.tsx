@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { useCategories } from '@/api/categories';
 import { imageUrl } from '@/api/client';
@@ -17,7 +17,7 @@ import {
   useUploadProductImages,
 } from '@/api/farmer';
 import type { OwnedProduct } from '@/api/types';
-import { Text } from '@/components/text';
+import { Text, TextInput } from '@/components/text';
 import { Button, Card, Chip, ErrorState, Eyebrow, Field, Loading, Pill } from '@/components/ui';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
