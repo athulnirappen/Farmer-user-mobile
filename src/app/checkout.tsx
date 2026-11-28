@@ -73,7 +73,9 @@ export default function CheckoutScreen() {
   const savedAddresses = addresses.data;
   const address =
     savedAddresses.find(({ id }) => id === addressId) ??
-    savedAddresses.find(({ isDefault }) => isDefault);
+    savedAddresses.find(({ isDefault }) => isDefault) ??
+    // Someone with addresses but no default still gets one picked; they can change it
+    savedAddresses[0];
   const isDelivery = fulfilment === 'DELIVERY';
 
   // Each farm fulfils its own order, so pickup means one stop per farm
@@ -81,6 +83,19 @@ export default function CheckoutScreen() {
   const farmOrders = groupByFarm(items);
   const pickupBlocked = !isDelivery && farms.some(({ farmLocation }) => !farmLocation);
   const ready = isOpen && !hasIssues && slotId && (isDelivery ? address : !pickupBlocked);
+
+  // The first thing still stopping the order, so a greyed-out button never goes unexplained
+  const blocker = !isOpen
+    ? 'Ordering for tomorrow has closed.'
+    : hasIssues
+      ? undefined // the cart message above already says this
+      : isDelivery && !address
+        ? 'Add a delivery address to place your order.'
+        : pickupBlocked
+          ? "Pickup isn't available from one of these farms. Choose delivery."
+          : !slotId
+            ? `Choose a ${isDelivery ? 'delivery' : 'pickup'} time.`
+            : undefined;
 
   const submit = () => {
     if (!slotId) return;
@@ -128,6 +143,11 @@ export default function CheckoutScreen() {
 
         {isDelivery ? (
           <Section title="Deliver to">
+            {savedAddresses.length === 0 && (
+              <Text style={{ color: colors.textSecondary }}>
+                No saved addresses yet. Add one to get it delivered.
+              </Text>
+            )}
             {savedAddresses.map((saved) => (
               <Option
                 key={saved.id}
@@ -270,6 +290,9 @@ export default function CheckoutScreen() {
         {placeOrder.isError && (
           <Text style={{ color: colors.danger }}>{errorMessage(placeOrder.error)}</Text>
         )}
+        {!ready && !placeOrder.isPending && blocker && (
+          <Text style={[styles.blocker, { color: colors.textSecondary }]}>{blocker}</Text>
+        )}
         <Button
           label={`Place order · ${formatPrice(subtotal)}`}
           icon="bag-check-outline"
@@ -286,6 +309,7 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   screen: { padding: Spacing.three, gap: 22 },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  blocker: { fontSize: 14, textAlign: 'center' },
   slot: {
     flexGrow: 1,
     flexBasis: '45%',
