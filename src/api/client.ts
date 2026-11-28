@@ -110,6 +110,15 @@ export const register = async (input: {
   password: string;
 }) => storeSession(await parse<Session>(await send('/auth/user/register', { method: 'POST', body: input })));
 
+// Signs out every other device and returns a fresh session for this one
+export const changePassword = async (currentPassword: string, newPassword: string) =>
+  storeSession(
+    await api<Session>('/auth/user/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword },
+    })
+  );
+
 export const signOut = async () => {
   // A refresh still running would otherwise store a new token after this clears it
   await refreshInFlight?.catch(() => undefined);

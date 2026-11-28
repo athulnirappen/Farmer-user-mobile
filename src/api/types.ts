@@ -67,6 +67,8 @@ export type Profile = {
   email: string | null;
   phone: string | null;
   role: 'USER' | 'ADMIN';
+  // Set when an admin created the account; the app makes them choose a password first
+  mustChangePassword: boolean;
   farmerStatus: FarmerStatus;
   farmer: {
     id: string;

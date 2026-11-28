@@ -155,6 +155,12 @@ export default function AccountScreen() {
             label="Saved addresses"
             detail="Where your orders are delivered"
             onPress={() => router.push('/addresses')}
+          />
+          <MenuRow
+            icon="key-outline"
+            label="Change password"
+            detail="Signs out your other phones"
+            onPress={() => router.push('/change-password')}
             last
           />
         </Card>

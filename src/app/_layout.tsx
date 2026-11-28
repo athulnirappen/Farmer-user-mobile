@@ -6,14 +6,21 @@ import {
 } from '@expo-google-fonts/dm-sans';
 import { Fraunces_500Medium_Italic, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  router,
+  Stack,
+  ThemeProvider,
+  useSegments,
+} from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { ApiError } from '@/api/client';
-import { SessionProvider } from '@/auth/session';
+import { SessionProvider, useSession } from '@/auth/session';
 import { Colors, Fonts } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -28,6 +35,23 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// An admin-made account keeps its temporary password until the farmer replaces it, so nothing
+// else in the app opens before that. Checked on every screen change and every app start.
+function PasswordGate() {
+  const { profile } = useSession();
+  const segments = useSegments();
+  const mustChange = profile.data?.mustChangePassword === true;
+  const screen = segments[0];
+
+  useEffect(() => {
+    if (mustChange && screen !== 'change-password' && screen !== 'sign-in') {
+      router.replace('/change-password');
+    }
+  }, [mustChange, screen]);
+
+  return null;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -85,7 +109,9 @@ export default function RootLayout() {
               name="sign-in"
               options={{ title: 'Sign in', presentation: 'modal' }}
             />
+            <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
           </Stack>
+          <PasswordGate />
         </ThemeProvider>
       </SessionProvider>
     </QueryClientProvider>
