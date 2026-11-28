@@ -114,7 +114,11 @@ export default function FarmOrdersScreen() {
 
   if (slots.isError) return <ErrorState error={slots.error} onRetry={() => slots.refetch()} />;
 
-  const dayLabel = (name: string, count?: number) => (count === undefined ? name : `${name} (${count})`);
+  const newIn = (data: typeof todayOrders.data) =>
+    data?.pages.flatMap((page) => page.items).filter(({ status }) => status === 'PLACED').length ?? 0;
+  const fresh = { today: newIn(todayOrders.data), tomorrow: newIn(tomorrowOrders.data) };
+  const dayLabel = (name: string, count?: number, newCount = 0) =>
+    count === undefined ? name : `${name} (${count}${newCount ? `, ${newCount} new` : ''})`;
   const loaded = orders.data?.pages.flatMap((page) => page.items) ?? [];
   const active = loaded.filter(({ status }) => status !== 'CANCELLED');
   const cash = active.reduce((sum, order) => sum + Number(order.totalAmount), 0);
@@ -124,8 +128,8 @@ export default function FarmOrdersScreen() {
       <View style={styles.days}>
         <Segmented
           options={[
-            { value: 'today', label: dayLabel('Today', counts.today), icon: 'calendar-outline' },
-            { value: 'tomorrow', label: dayLabel('Tomorrow', counts.tomorrow), icon: 'calendar-outline' },
+            { value: 'today', label: dayLabel('Today', counts.today, fresh.today), icon: 'calendar-outline' },
+            { value: 'tomorrow', label: dayLabel('Tomorrow', counts.tomorrow, fresh.tomorrow), icon: 'calendar-outline' },
           ]}
           value={day}
           onChange={setDay}

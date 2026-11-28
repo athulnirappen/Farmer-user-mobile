@@ -244,9 +244,11 @@ type MenuRowProps = {
   detail?: string;
   onPress: () => void;
   last?: boolean;
+  // Something waiting here, such as new orders
+  count?: number;
 };
 
-export function MenuRow({ icon, label, detail, onPress, last }: MenuRowProps) {
+export function MenuRow({ icon, label, detail, onPress, last, count }: MenuRowProps) {
   const colors = useTheme();
 
   return (
@@ -264,11 +266,18 @@ export function MenuRow({ icon, label, detail, onPress, last }: MenuRowProps) {
       <View style={styles.bannerText}>
         <Text style={[styles.menuLabel, { color: colors.text }]}>{label}</Text>
         {detail && (
-          <Text style={[styles.bannerDetail, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text
+            style={[styles.bannerDetail, { color: count ? colors.accent : colors.textSecondary }]}
+            numberOfLines={1}>
             {detail}
           </Text>
         )}
       </View>
+      {!!count && (
+        <View style={[styles.menuCount, { backgroundColor: colors.accent }]}>
+          <Text style={[styles.menuCountText, { color: colors.onPrimary }]}>{count}</Text>
+        </View>
+      )}
       <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
     </Pressable>
   );
@@ -558,6 +567,15 @@ const styles = StyleSheet.create({
   },
   round: { borderRadius: Radius.round },
   menuLabel: { fontSize: 16, fontFamily: Fonts.medium },
+  menuCount: {
+    minWidth: 24,
+    height: 24,
+    paddingHorizontal: 7,
+    borderRadius: Radius.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuCountText: { fontSize: 13, fontFamily: Fonts.bold },
   centered: {
     flex: 1,
     alignItems: 'center',

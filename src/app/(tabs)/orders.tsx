@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Link } from 'expo-router';
-import { useState } from 'react';
+import { Link, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useOrders, useSlots } from '@/api/orders';
@@ -17,6 +17,7 @@ import {
   useCardStyle,
 } from '@/components/ui';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { useOrdersSeen } from '@/api/order-alerts';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, formatPrice } from '@/utils/format';
@@ -29,7 +30,22 @@ const FILTERS: { label: string; statuses?: OrderStatus[] }[] = [
   { label: 'Cancelled', statuses: ['CANCELLED'] },
 ];
 
-function OrderRow({ order, slotLabel }: { order: Order; slotLabel: string }) {
+// Changed by the farmer or an admin since the buyer last looked; their own cancellations aren't news
+const isUpdatedSince = (order: Order, since?: string) =>
+  since !== undefined &&
+  order.status !== 'PLACED' &&
+  order.cancelledBy !== 'BUYER' &&
+  order.updatedAt > since;
+
+function OrderRow({
+  order,
+  slotLabel,
+  updated,
+}: {
+  order: Order;
+  slotLabel: string;
+  updated: boolean;
+}) {
   const colors = useTheme();
   const cardStyle = useCardStyle();
   const cancelled = order.status === 'CANCELLED';
@@ -46,6 +62,9 @@ function OrderRow({ order, slotLabel }: { order: Order; slotLabel: string }) {
             <Text style={[styles.reference, { color: colors.textSecondary }]}>
               Order {orderReference(order.id)}
             </Text>
+            {updated && (
+              <Text style={[styles.updated, { color: colors.accent }]}>● Updated</Text>
+            )}
           </View>
           <Pill
             label={ORDER_STATUS[order.status]}
@@ -106,6 +125,27 @@ export default function OrdersScreen() {
   const slots = useSlots();
   const [filter, setFilter] = useState(FILTERS[0]);
   useRefreshOnFocus(orders.refetch, signedIn === true);
+  const { since, markSeen } = useOrdersSeen();
+  // The time before this visit, so this visit's changes stay tagged while the list is open
+  const [seenBefore, setSeenBefore] = useState<string>();
+  const sinceRef = useRef(since);
+  useEffect(() => {
+    sinceRef.current = since;
+  }, [since]);
+  const seenLoaded = since !== undefined;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!seenLoaded) return;
+      setSeenBefore(sinceRef.current);
+      markSeen();
+      // Leaving marks what arrived during the visit as seen too
+      return () => {
+        setSeenBefore(undefined);
+        markSeen();
+      };
+    }, [seenLoaded, markSeen])
+  );
 
   if (signedIn === null) return <Loading />;
   if (!signedIn) return <SignInPrompt message="Sign in to see your orders" icon="receipt-outline" />;
@@ -122,6 +162,7 @@ export default function OrdersScreen() {
       renderItem={({ item }) => (
         <OrderRow
           order={item}
+          updated={isUpdatedSince(item, seenBefore)}
           slotLabel={slots.data?.slots.find(({ id }) => id === item.timeSlot)?.label ?? item.timeSlot}
         />
       )}
@@ -183,6 +224,7 @@ const styles = StyleSheet.create({
   heading: { flex: 1, gap: 1 },
   farm: { fontSize: 20, fontFamily: Fonts.display },
   reference: { fontSize: 13 },
+  updated: { fontSize: 13, fontFamily: Fonts.semibold, marginTop: 2 },
   summary: { padding: 12, gap: Spacing.two, borderRadius: Radius.small },
   summaryLine: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   summaryText: { flex: 1, fontSize: 14 },

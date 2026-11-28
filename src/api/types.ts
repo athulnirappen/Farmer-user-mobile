@@ -149,6 +149,7 @@ export type Order = {
   pincode: string | null;
   pickupLocation: string | null;
   cancelledBy: string | null;
+  updatedAt: string;
   cancelReason: string | null;
   createdAt: string;
   items: {

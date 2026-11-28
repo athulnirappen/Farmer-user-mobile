@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAddresses } from '@/api/addresses';
 import { useCategories } from '@/api/categories';
+import { useFarmOrderSummary } from '@/api/order-alerts';
 import { useSession } from '@/auth/session';
 import { LocationNotice, noticeSpacing } from '@/components/location-notice';
 import { ProductList } from '@/components/product-list';
@@ -29,6 +30,27 @@ const CATEGORY_ICONS: [RegExp, IconName][] = [
 const categoryIcon = (name: string) => CATEGORY_ICONS.find(([pattern]) => pattern.test(name))?.[1];
 
 type Point = { lat: number; lng: number };
+
+// The first thing a farmer sees on opening the app when orders are waiting
+function NewOrdersBanner() {
+  const colors = useTheme();
+  const newOrders = useFarmOrderSummary().data?.newOrders;
+  if (!newOrders) return null;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push('/farm-orders')}
+      style={[styles.newOrders, { backgroundColor: colors.accent }]}>
+      <Ionicons name="notifications" size={20} color={colors.onPrimary} />
+      <Text style={[styles.newOrdersText, { color: colors.onPrimary }]}>
+        You have {newOrders} new {newOrders === 1 ? 'order' : 'orders'} to confirm
+      </Text>
+      <Text style={[styles.newOrdersAction, { color: colors.onPrimary }]}>View</Text>
+      <Ionicons name="chevron-forward" size={18} color={colors.onPrimary} />
+    </Pressable>
+  );
+}
 
 function DeliveringTo() {
   const colors = useTheme();
@@ -123,6 +145,7 @@ export default function BrowseScreen() {
         </View>
       </LinearGradient>
       <View style={styles.controls}>
+        {signedIn && <NewOrdersBanner />}
         {signedIn && <DeliveringTo />}
         <ScrollView
           horizontal
@@ -225,4 +248,15 @@ const styles = StyleSheet.create({
   },
   deliveringLabel: { flexShrink: 1, fontSize: 14, fontFamily: Fonts.medium },
   chips: { paddingHorizontal: Spacing.three, gap: Spacing.two },
+  newOrders: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: Spacing.three,
+    paddingHorizontal: 16,
+    minHeight: 52,
+    borderRadius: Radius.medium,
+  },
+  newOrdersText: { flex: 1, fontSize: 15, fontFamily: Fonts.semibold },
+  newOrdersAction: { fontSize: 15, fontFamily: Fonts.bold },
 });

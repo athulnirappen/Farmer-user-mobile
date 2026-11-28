@@ -4,7 +4,8 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useCart } from '@/api/cart';
-import { Fonts, Radius } from '@/constants/theme';
+import { useFarmOrderSummary, useOrderUpdates } from '@/api/order-alerts';
+import { Fonts, Radius, scaleFont } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type TabIconName = 'leaf' | 'basket' | 'receipt' | 'person';
@@ -49,6 +50,8 @@ function BrandMark() {
 export default function TabsLayout() {
   const colors = useTheme();
   const cart = useCart();
+  const farmAlerts = useFarmOrderSummary();
+  const orderUpdates = useOrderUpdates();
 
   return (
     <Tabs
@@ -60,7 +63,7 @@ export default function TabsLayout() {
         tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.onPrimary, fontFamily: Fonts.bold, fontSize: 10 },
         headerShadowVisible: false,
         headerTitleAlign: 'left',
-        headerTitleStyle: { fontFamily: Fonts.display, fontSize: 26 },
+        headerTitleStyle: { fontFamily: Fonts.display, fontSize: scaleFont(26) },
         headerRight: () => <AccountButton />,
       }}>
       <Tabs.Screen name="index" options={{ title: 'Browse', headerLeft: () => <BrandMark />, tabBarIcon: tabIcon('leaf') }} />
@@ -74,11 +77,21 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="orders"
-        options={{ title: 'Orders', tabBarIcon: tabIcon('receipt') }}
+        options={{
+          title: 'Orders',
+          tabBarIcon: tabIcon('receipt'),
+          tabBarBadge: orderUpdates.data?.updates || undefined,
+        }}
       />
       <Tabs.Screen
         name="account"
-        options={{ title: 'Account', headerRight: undefined, tabBarIcon: tabIcon('person') }}
+        options={{
+          title: 'Account',
+          headerRight: undefined,
+          tabBarIcon: tabIcon('person'),
+          // A farmer's new orders are reached from Account, so the count sits there
+          tabBarBadge: farmAlerts.data?.newOrders || undefined,
+        }}
       />
     </Tabs>
   );

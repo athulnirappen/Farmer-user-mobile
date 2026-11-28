@@ -5,7 +5,7 @@ import {
   DMSans_700Bold,
 } from '@expo-google-fonts/dm-sans';
 import { Fraunces_500Medium_Italic, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   DarkTheme,
   DefaultTheme,
@@ -17,13 +17,17 @@ import {
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { AppState, useColorScheme } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { SessionProvider, useSession } from '@/auth/session';
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors, Fonts, scaleFont } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// React Native has no window focus, so tell React Query when the app comes back to the foreground;
+// counts like new orders then refresh as soon as the app is opened
+AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -91,7 +95,7 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerShadowVisible: false,
-              headerTitleStyle: { fontFamily: Fonts.display, fontSize: 20 },
+              headerTitleStyle: { fontFamily: Fonts.display, fontSize: scaleFont(20) },
             }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="product/[id]" options={{ title: 'Product details' }} />

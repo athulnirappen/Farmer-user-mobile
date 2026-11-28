@@ -19,6 +19,7 @@ import {
   type Tone,
 } from '@/components/ui';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { useFarmOrderSummary } from '@/api/order-alerts';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -60,6 +61,7 @@ export default function AccountScreen() {
   const { signedIn, profile, signOut } = useSession();
   const [signingOut, setSigningOut] = useState(false);
   useRefreshOnFocus(profile.refetch, signedIn === true);
+  const newOrders = useFarmOrderSummary().data?.newOrders;
 
   if (signedIn === null) return <Loading />;
 
@@ -127,7 +129,12 @@ export default function AccountScreen() {
             <MenuRow
               icon="receipt-outline"
               label="Farm orders"
-              detail="Today's and tomorrow's orders"
+              detail={
+                newOrders
+                  ? `${newOrders} new ${newOrders === 1 ? 'order' : 'orders'} waiting for you`
+                  : "Today's and tomorrow's orders"
+              }
+              count={newOrders}
               onPress={() => router.push('/farm-orders')}
             />
             <MenuRow
