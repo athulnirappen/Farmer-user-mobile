@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { useAddresses } from '@/api/addresses';
 import { useCategories } from '@/api/categories';
 import { useSession } from '@/auth/session';
+import { LocationNotice, noticeSpacing } from '@/components/location-notice';
 import { ProductList } from '@/components/product-list';
 import { Text } from '@/components/text';
 import { Chip, Eyebrow, type IconName } from '@/components/ui';
@@ -14,7 +15,7 @@ import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useDebounced } from '@/hooks/use-debounced';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/utils/format';
-import { getCurrentCoords } from '@/utils/location';
+import { getCurrentCoords, type LocationAction, locationAction } from '@/utils/location';
 
 const NEARBY_RADIUS_KM = 50;
 
@@ -58,7 +59,7 @@ export default function BrowseScreen() {
   const [categoryId, setCategoryId] = useState<string>();
   const [near, setNear] = useState<Point>();
   const [locating, setLocating] = useState(false);
-  const [locationError, setLocationError] = useState<string>();
+  const [locationError, setLocationError] = useState<{ message: string; action?: LocationAction }>();
   const debouncedSearch = useDebounced(search.trim());
 
   const categories = useCategories();
@@ -76,10 +77,21 @@ export default function BrowseScreen() {
       const { latitude, longitude } = await getCurrentCoords();
       setNear({ lat: latitude, lng: longitude });
     } catch (error) {
-      setLocationError(errorMessage(error));
+      setLocationError({ message: errorMessage(error), action: locationAction(error) });
     } finally {
       setLocating(false);
     }
+  };
+
+  // Picking another filter or searching moves on from Near me, so its problem no longer applies
+  const chooseCategory = (id: string | undefined) => {
+    setLocationError(undefined);
+    setCategoryId(id);
+  };
+
+  const changeSearch = (text: string) => {
+    setLocationError(undefined);
+    setSearch(text);
   };
 
   return (
@@ -101,7 +113,7 @@ export default function BrowseScreen() {
           <Ionicons name="search" size={21} color={colors.textSecondary} />
           <TextInput
             value={search}
-            onChangeText={setSearch}
+            onChangeText={changeSearch}
             placeholder="Search vegetables, fruit, milk…"
             placeholderTextColor={colors.textSecondary}
             returnKeyType="search"
@@ -128,7 +140,7 @@ export default function BrowseScreen() {
             label="All"
             icon="checkmark-circle-outline"
             selected={categoryId === undefined}
-            onPress={() => setCategoryId(undefined)}
+            onPress={() => chooseCategory(undefined)}
           />
           {categories.data?.items.map((category) => (
             <Chip
@@ -136,12 +148,19 @@ export default function BrowseScreen() {
               label={category.name}
               icon={categoryIcon(category.name)}
               selected={category.id === categoryId}
-              onPress={() => setCategoryId(category.id)}
+              onPress={() => chooseCategory(category.id)}
             />
           ))}
         </ScrollView>
         {locationError && (
-          <Text style={[styles.locationError, { color: colors.danger }]}>{locationError}</Text>
+          <View style={noticeSpacing}>
+            <LocationNotice
+              message={locationError.message}
+              action={locationError.action}
+              onRetry={toggleNearMe}
+              onDismiss={() => setLocationError(undefined)}
+            />
+          </View>
         )}
       </View>
       <ProductList
@@ -206,5 +225,4 @@ const styles = StyleSheet.create({
   },
   deliveringLabel: { flexShrink: 1, fontSize: 14, fontFamily: Fonts.medium },
   chips: { paddingHorizontal: Spacing.three, gap: Spacing.two },
-  locationError: { marginHorizontal: Spacing.three, fontSize: 14 },
 });

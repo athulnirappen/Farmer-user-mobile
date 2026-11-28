@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { LocationNotice } from '@/components/location-notice';
 import { Text } from '@/components/text';
 import { Banner, Button, GradientPanel } from '@/components/ui';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { errorMessage } from '@/utils/format';
-import { getCurrentCoords } from '@/utils/location';
+import { getCurrentCoords, type LocationAction, locationAction } from '@/utils/location';
 
 export type Pin = { latitude: number; longitude: number };
 
@@ -18,7 +19,7 @@ const formatPin = ({ latitude, longitude }: Pin) =>
 export function PinPicker({ pin, onChange }: { pin: Pin | null; onChange: (pin: Pin) => void }) {
   const colors = useTheme();
   const [locating, setLocating] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<{ message: string; action?: LocationAction }>();
 
   const locate = async () => {
     setLocating(true);
@@ -27,7 +28,7 @@ export function PinPicker({ pin, onChange }: { pin: Pin | null; onChange: (pin: 
       const { latitude, longitude } = await getCurrentCoords();
       onChange({ latitude, longitude });
     } catch (locationError) {
-      setError(errorMessage(locationError));
+      setError({ message: errorMessage(locationError), action: locationAction(locationError) });
     } finally {
       setLocating(false);
     }
@@ -72,7 +73,9 @@ export function PinPicker({ pin, onChange }: { pin: Pin | null; onChange: (pin: 
           onPress={locate}
         />
       )}
-      {error && <Text style={{ color: colors.danger }}>{error}</Text>}
+      {error && (
+        <LocationNotice message={error.message} action={error.action} onRetry={locate} />
+      )}
       <Banner
         icon="information-circle-outline"
         tone="neutral"
