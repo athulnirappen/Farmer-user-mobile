@@ -269,6 +269,8 @@ function ProductForm({ product }: { product?: OwnedProduct }) {
         onSuccess: leave,
         onError: (error) => {
           setPendingPhotos([]);
+          // They stay here to carry on editing, so the next change needs a fresh tick
+          setAccepted(false);
           Alert.alert('A photo was not added', `The product is saved. ${errorMessage(error)}`);
           if (!product) router.replace({ pathname: '/farm-product-form', params: { id: productId } });
         },
@@ -293,10 +295,8 @@ function ProductForm({ product }: { product?: OwnedProduct }) {
     };
 
     save.mutate(body, {
-      onSuccess: (saved) => {
-        setAccepted(false);
-        finish(saved.id);
-      },
+      // Leave the box ticked while photos upload; the screen closes once they're done
+      onSuccess: (saved) => finish(saved.id),
     });
   };
 
@@ -425,7 +425,8 @@ function ProductForm({ product }: { product?: OwnedProduct }) {
           )}
           <Pressable
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: accepted }}
+            accessibilityState={{ checked: accepted, disabled: saving }}
+            disabled={saving}
             onPress={() => setAccepted(!accepted)}
             style={styles.accept}>
             <Ionicons
