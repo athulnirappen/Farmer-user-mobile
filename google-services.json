@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "346025727621",
+    "project_id": "farmer-app-5903d",
+    "storage_bucket": "farmer-app-5903d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:346025727621:android:8d8702d55bd8a64e1efbec",
+        "android_client_info": {
+          "package_name": "com.athulnirappen.farmerapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOjGqr6zsm4QbUbLVhvOinsA_bBZ1FO0w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

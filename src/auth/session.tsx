@@ -10,6 +10,7 @@ import {
 
 import { api, hasStoredSession, setSessionLostHandler, signOut } from '@/api/client';
 import type { Profile } from '@/api/types';
+import { unregisterPush } from '@/notifications/push-token';
 
 // Everything that belongs to the signed-in user sits under this key, so it can all be dropped at
 // once and the next person on this phone never sees it
@@ -42,6 +43,8 @@ const useSessionState = () => {
       profile,
       onSignedIn: () => setSignedIn(true),
       signOut: async () => {
+        // Stop this phone getting the previous person's order alerts
+        await unregisterPush();
         await signOut();
         setSignedIn(false);
         queryClient.removeQueries({ queryKey: [PRIVATE_KEY] });

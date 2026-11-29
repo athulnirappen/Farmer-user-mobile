@@ -21,6 +21,7 @@ import { AppState, useColorScheme } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { SessionProvider, useSession } from '@/auth/session';
+import { PushNotifications } from '@/notifications/push';
 import { Colors, Fonts, scaleFont } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -116,6 +117,7 @@ export default function RootLayout() {
             <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
           </Stack>
           <PasswordGate />
+          <PushNotifications />
         </ThemeProvider>
       </SessionProvider>
     </QueryClientProvider>
