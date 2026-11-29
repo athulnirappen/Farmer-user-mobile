@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { register, signIn } from '@/api/client';
+import { ApiError, register, signIn } from '@/api/client';
 import { useSession } from '@/auth/session';
 import { Text, TextInput } from '@/components/text';
 import { Button, Card, Eyebrow, Field, IconBadge } from '@/components/ui';
@@ -96,6 +96,7 @@ export default function SignInScreen() {
   };
 
   const action = registering ? signUp : login;
+  const noAccount = login.error instanceof ApiError && login.error.status === 404;
   const ready = registering
     ? name.trim().length >= 2 &&
       email.includes('@') &&
@@ -216,6 +217,11 @@ export default function SignInScreen() {
           <Text style={[styles.message, { color: colors.danger }]}>
             {errorMessage(action.error)}
           </Text>
+        )}
+
+        {/* The email has no account yet: offer to make one, keeping what they typed */}
+        {!registering && noAccount && (
+          <Button label="Create an account" variant="soft" onPress={() => switchMode('register')} />
         )}
       </ScrollView>
     </KeyboardAvoidingView>
