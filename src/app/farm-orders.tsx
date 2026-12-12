@@ -21,14 +21,22 @@ import {
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { useTheme } from '@/hooks/use-theme';
-import { formatPrice, previousDay } from '@/utils/format';
+import { formatDate, formatPrice, previousDay } from '@/utils/format';
 import { FARM_ORDER_STATUS, ORDER_ICON, ORDER_TONE, orderItemsSummary } from '@/utils/order';
 
-type Day = 'today' | 'tomorrow';
+type Day = 'today' | 'tomorrow' | 'upcoming';
 
 const orderCount = (data?: { pages: { total: number }[] }) => data?.pages[0]?.total;
 
-function OrderRow({ order, slotLabel }: { order: Order; slotLabel: string }) {
+function OrderRow({
+  order,
+  slotLabel,
+  showDate,
+}: {
+  order: Order;
+  slotLabel: string;
+  showDate: boolean;
+}) {
   const colors = useTheme();
   const cardStyle = useCardStyle();
   const isDelivery = order.fulfilmentType === 'DELIVERY';
@@ -60,7 +68,9 @@ function OrderRow({ order, slotLabel }: { order: Order; slotLabel: string }) {
         <View style={[styles.slot, { backgroundColor: colors.primarySoft }]}>
           <View style={styles.slotTime}>
             <Ionicons name="time-outline" size={19} color={colors.text} />
-            <Text style={[styles.slotLabel, { color: colors.text }]}>{slotLabel}</Text>
+            <Text style={[styles.slotLabel, { color: colors.text }]}>
+              {showDate ? `${formatDate(order.deliveryDate)}, ${slotLabel}` : slotLabel}
+            </Text>
           </View>
           <Pill
             label={FARM_ORDER_STATUS[order.status]}
@@ -105,8 +115,14 @@ export default function FarmOrdersScreen() {
   const today = tomorrow && previousDay(tomorrow);
   const todayOrders = useFarmOrders(today);
   const tomorrowOrders = useFarmOrders(tomorrow);
-  const orders = day === 'today' ? todayOrders : tomorrowOrders;
-  const counts = { today: orderCount(todayOrders.data), tomorrow: orderCount(tomorrowOrders.data) };
+  const upcomingOrders = useFarmOrders(tomorrow && 'upcoming');
+  const byDay = { today: todayOrders, tomorrow: tomorrowOrders, upcoming: upcomingOrders };
+  const orders = byDay[day];
+  const counts = {
+    today: orderCount(todayOrders.data),
+    tomorrow: orderCount(tomorrowOrders.data),
+    upcoming: orderCount(upcomingOrders.data),
+  };
   useRefreshOnFocus(orders.refetch, tomorrow !== undefined);
 
   const labelFor = (slotId: string) =>
@@ -116,9 +132,14 @@ export default function FarmOrdersScreen() {
 
   const newIn = (data: typeof todayOrders.data) =>
     data?.pages.flatMap((page) => page.items).filter(({ status }) => status === 'PLACED').length ?? 0;
-  const fresh = { today: newIn(todayOrders.data), tomorrow: newIn(tomorrowOrders.data) };
+  const fresh = {
+    today: newIn(todayOrders.data),
+    tomorrow: newIn(tomorrowOrders.data),
+    upcoming: newIn(upcomingOrders.data),
+  };
+  // Three tabs share one row, so say how many are new if any, otherwise how many in all
   const dayLabel = (name: string, count?: number, newCount = 0) =>
-    count === undefined ? name : `${name} (${count}${newCount ? `, ${newCount} new` : ''})`;
+    count === undefined ? name : `${name} (${newCount ? `${newCount} new` : count})`;
   const loaded = orders.data?.pages.flatMap((page) => page.items) ?? [];
   const active = loaded.filter(({ status }) => status !== 'CANCELLED');
   const cash = active.reduce((sum, order) => sum + Number(order.totalAmount), 0);
@@ -128,8 +149,9 @@ export default function FarmOrdersScreen() {
       <View style={styles.days}>
         <Segmented
           options={[
-            { value: 'today', label: dayLabel('Today', counts.today, fresh.today), icon: 'calendar-outline' },
-            { value: 'tomorrow', label: dayLabel('Tomorrow', counts.tomorrow, fresh.tomorrow), icon: 'calendar-outline' },
+            { value: 'today', label: dayLabel('Today', counts.today, fresh.today) },
+            { value: 'tomorrow', label: dayLabel('Tomorrow', counts.tomorrow, fresh.tomorrow) },
+            { value: 'upcoming', label: dayLabel('Upcoming', counts.upcoming, fresh.upcoming) },
           ]}
           value={day}
           onChange={setDay}
@@ -143,14 +165,20 @@ export default function FarmOrdersScreen() {
         <FlatList
           data={loaded}
           keyExtractor={(order) => order.id}
-          renderItem={({ item }) => <OrderRow order={item} slotLabel={labelFor(item.timeSlot)} />}
+          renderItem={({ item }) => (
+            <OrderRow
+              order={item}
+              slotLabel={labelFor(item.timeSlot)}
+              showDate={day === 'upcoming'}
+            />
+          )}
           ListHeaderComponent={
             active.length > 0 ? (
               <Card style={styles.summary}>
                 <View style={styles.summaryHead}>
                   <IconBadge icon="basket-outline" size={48} />
                   <View style={styles.summaryText}>
-                    <Eyebrow label={`${day}'s orders`} />
+                    <Eyebrow label={day === 'upcoming' ? 'Upcoming orders' : `${day}'s orders`} />
                     <Text style={[styles.summaryTitle, { color: colors.text }]}>
                       {active.length} {active.length === 1 ? 'order' : 'orders'} to prepare
                     </Text>
@@ -168,7 +196,10 @@ export default function FarmOrdersScreen() {
               </Card>
             ) : undefined
           }
-          ListEmptyComponent={<EmptyState message={`No orders for ${day}.`} icon="receipt-outline" />}
+          ListEmptyComponent={<EmptyState
+              message={day === 'upcoming' ? 'No orders booked for later days.' : `No orders for ${day}.`}
+              icon="receipt-outline"
+            />}
           contentContainerStyle={styles.list}
           refreshing={orders.isRefetching && !orders.isFetchingNextPage}
           onRefresh={() => orders.refetch()}

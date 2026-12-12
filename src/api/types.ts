@@ -127,6 +127,8 @@ export type OrderSlots = {
   deliveryDate: string;
   isOpen: boolean;
   cutoffHour: number;
+  // Every day that can be booked, from tomorrow; only tomorrow closes at the cut-off hour
+  dates: { date: string; isOpen: boolean }[];
   slots: { id: string; label: string }[];
 };
 

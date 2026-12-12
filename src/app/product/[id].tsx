@@ -145,7 +145,7 @@ export default function ProductScreen() {
             <InfoRow
               icon="calendar-outline"
               title="Order today for delivery tomorrow"
-              detail="Choose a time slot at checkout"
+              detail="Or book a later day and time at checkout"
             />
             <InfoRow
               icon="cash-outline"

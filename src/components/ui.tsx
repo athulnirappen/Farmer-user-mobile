@@ -329,7 +329,7 @@ export function Option({ title, detail, icon, badge, selected, onPress }: Option
 }
 
 type SegmentedProps<T> = {
-  options: { value: T; label: string; icon: IconName }[];
+  options: { value: T; label: string; icon?: IconName }[];
   value: T;
   onChange: (value: T) => void;
 };
@@ -350,8 +350,10 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
             style={[styles.segment, selected && { backgroundColor: colors.primary }]}>
-            <Ionicons name={option.icon} size={18} color={color} />
-            <Text style={[styles.chipLabel, { color }]}>{option.label}</Text>
+            {option.icon && <Ionicons name={option.icon} size={18} color={color} />}
+            <Text style={[styles.chipLabel, { color }]} numberOfLines={1}>
+              {option.label}
+            </Text>
           </Pressable>
         );
       })}

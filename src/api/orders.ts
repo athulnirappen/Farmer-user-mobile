@@ -38,15 +38,22 @@ export const useOrders = () => {
   });
 };
 
+// A date string lists that one day; 'upcoming' lists every day after tomorrow.
 // Without a date the API answers for tomorrow, so delivery day needs one sent explicitly
-export const useFarmOrders = (date: string | undefined) =>
+export const useFarmOrders = (day: string | 'upcoming' | undefined) =>
   useInfiniteQuery({
-    queryKey: [...ORDERS_KEY, 'farm', date],
+    queryKey: [...ORDERS_KEY, 'farm', day],
     queryFn: ({ pageParam }) =>
-      api<Paginated<Order>>('/orders/farmer', { query: { date, page: pageParam, limit: PAGE_SIZE } }),
+      api<Paginated<Order>>('/orders/farmer', {
+        query: {
+          ...(day === 'upcoming' ? { range: 'upcoming' } : { date: day }),
+          page: pageParam,
+          limit: PAGE_SIZE,
+        },
+      }),
     initialPageParam: 1,
     getNextPageParam: ({ page, limit, total }) => (page * limit < total ? page + 1 : undefined),
-    enabled: date !== undefined,
+    enabled: day !== undefined,
   });
 
 export const useOrder = (orderId: string) =>
@@ -67,7 +74,12 @@ export const usePlaceOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: { fulfilmentType: FulfilmentType; timeSlot: string; addressId?: string }) =>
+    mutationFn: (body: {
+      fulfilmentType: FulfilmentType;
+      deliveryDate: string;
+      timeSlot: string;
+      addressId?: string;
+    }) =>
       api<{ orderGroupId: string; orders: Order[] }>('/orders/from-cart', { method: 'POST', body }),
     // On failure too: a refusal means something in the cart changed, and the buyer should see it
     onSettled: () => refreshAfterOrderChange(queryClient),

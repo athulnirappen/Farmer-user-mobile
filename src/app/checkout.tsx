@@ -9,6 +9,7 @@ import { useCart } from '@/api/cart';
 import { usePlaceOrder, useSlots } from '@/api/orders';
 import type { CartItem, FulfilmentType } from '@/api/types';
 import { useSession } from '@/auth/session';
+import { DatePicker } from '@/components/date-picker';
 import { Text } from '@/components/text';
 import {
   Banner,
@@ -58,6 +59,7 @@ export default function CheckoutScreen() {
   const placeOrder = usePlaceOrder();
   const [fulfilment, setFulfilment] = useState<FulfilmentType>('DELIVERY');
   const [slotId, setSlotId] = useState<string>();
+  const [pickedDate, setPickedDate] = useState<string>();
   const [addressId, setAddressId] = useState<string>();
   useRefreshOnFocus(slots.refetch);
 
@@ -69,7 +71,14 @@ export default function CheckoutScreen() {
   if (cart.data.items.length === 0) return <EmptyState message="Your cart is empty." />;
 
   const { items, itemCount, subtotal, hasIssues } = cart.data;
-  const { deliveryDate, isOpen, cutoffHour } = slots.data;
+  const { cutoffHour, dates } = slots.data;
+  // A picked day that has since closed (tomorrow passing the cut-off) falls back to the next open one
+  const chosen =
+    dates.find(({ date, isOpen }) => date === pickedDate && isOpen) ??
+    dates.find(({ isOpen }) => isOpen);
+  const deliveryDate = chosen?.date;
+  const isOpen = chosen !== undefined;
+  const isTomorrow = deliveryDate === dates[0]?.date;
   const savedAddresses = addresses.data;
   const address =
     savedAddresses.find(({ id }) => id === addressId) ??
@@ -86,7 +95,7 @@ export default function CheckoutScreen() {
 
   // The first thing still stopping the order, so a greyed-out button never goes unexplained
   const blocker = !isOpen
-    ? 'Ordering for tomorrow has closed.'
+    ? 'No days are open for booking right now.'
     : hasIssues
       ? undefined // the cart message above already says this
       : isDelivery && !address
@@ -98,20 +107,22 @@ export default function CheckoutScreen() {
             : undefined;
 
   const submit = () => {
-    if (!slotId) return;
+    if (!slotId || !deliveryDate) return;
     placeOrder.mutate(
       {
         fulfilmentType: fulfilment,
+        deliveryDate,
         timeSlot: slotId,
         ...(isDelivery && address && { addressId: address.id }),
       },
       {
         onSuccess: ({ orders }) => {
+          const when = `Booked for ${formatDate(deliveryDate)}.`;
           Alert.alert(
             'Order placed',
             orders.length > 1
-              ? `Your order was split into ${orders.length}, one for each farm. Pay each farmer in cash.`
-              : 'Pay the farmer in cash.'
+              ? `${when} Your order was split into ${orders.length}, one for each farm. Pay each farmer in cash.`
+              : `${when} Pay the farmer in cash.`
           );
           router.dismissTo('/orders');
         },
@@ -122,20 +133,24 @@ export default function CheckoutScreen() {
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={styles.screen}>
-        {isOpen ? (
-          <Banner
-            icon="time-outline"
-            title={`Ordering for tomorrow closes at ${cutoffHour}:00`}
-            detail={`Order before then for ${formatDate(deliveryDate)}.`}
-          />
-        ) : (
+        {!dates[0]?.isOpen ? (
           <Banner
             icon="time-outline"
             tone="danger"
             title={`Ordering for tomorrow closed at ${cutoffHour}:00`}
-            detail="It reopens at midnight."
+            detail="You can still book any later day."
           />
-        )}
+        ) : isTomorrow ? (
+          <Banner
+            icon="time-outline"
+            title={`Ordering for tomorrow closes at ${cutoffHour}:00`}
+            detail="Or pick a later day below to book ahead."
+          />
+        ) : null}
+
+        <Section title="Choose a day" aside={deliveryDate && formatDate(deliveryDate)}>
+          <DatePicker dates={dates} value={deliveryDate} onChange={setPickedDate} />
+        </Section>
 
         <Section title="How do you want it?">
           <Segmented options={FULFILMENT_OPTIONS} value={fulfilment} onChange={setFulfilment} />
@@ -176,7 +191,7 @@ export default function CheckoutScreen() {
           </Section>
         )}
 
-        <Section title="Choose a time" aside={formatDate(deliveryDate)}>
+        <Section title="Choose a time" aside={deliveryDate && formatDate(deliveryDate)}>
           <View style={styles.slots}>
             {slots.data.slots.map(({ id, label }) => {
               const selected = id === slotId;

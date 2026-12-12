@@ -132,7 +132,7 @@ export default function AccountScreen() {
               detail={
                 newOrders
                   ? `${newOrders} new ${newOrders === 1 ? 'order' : 'orders'} waiting for you`
-                  : "Today's and tomorrow's orders"
+                  : "Today, tomorrow and upcoming orders"
               }
               count={newOrders}
               onPress={() => router.push('/farm-orders')}
